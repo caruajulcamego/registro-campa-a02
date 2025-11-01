@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"> <!-- Define el tipo de codificación de caracteres -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Hace que la calculadora sea adaptable a móviles -->
+  <title>Calculadora Profesional</title> <!-- Título de la página -->
+  <style>
+    /* --------------------------- ESTILOS GENERALES --------------------------- */
+    body {
+      font-family: "Segoe UI", sans-serif; /* Fuente moderna y legible */
+      background: linear-gradient(135deg, #2c3e50, #4ca1af); /* Fondo con degradado */
+      display: flex; /* Centra el contenido usando flexbox */
+      justify-content: center; /* Centra horizontalmente */
+      align-items: center; /* Centra verticalmente */
+      height: 100vh; /* Ocupa toda la altura del navegador */
+      margin: 0; /* Elimina márgenes por defecto */
+    }
+
+    /* --------------------------- CONTENEDOR PRINCIPAL --------------------------- */
+    .calculadora {
+      background: #1e1e2f; /* Fondo oscuro elegante */
+      padding: 20px; /* Espaciado interno */
+      border-radius: 20px; /* Bordes redondeados */
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3); /* Sombra suave */
+      width: 320px; /* Ancho fijo */
+      max-width: 90%; /* Adaptable en móviles */
+      transition: 0.3s ease; /* Animación suave */
+    }
+
+    .calculadora:hover {
+      transform: scale(1.02); /* Pequeño zoom al pasar el mouse */
+    }
+
+    /* --------------------------- PANTALLA DE RESULTADOS --------------------------- */
+    #pantalla {
+      width: 100%; /* Ocupa todo el ancho del contenedor */
+      height: 60px; /* Altura del campo */
+      background: #000; /* Fondo negro */
+      color: #00ff88; /* Texto verde brillante estilo terminal */
+      font-size: 28px; /* Tamaño grande para legibilidad */
+      text-align: right; /* Alinea el texto a la derecha */
+      padding: 10px; /* Espaciado interno */
+      border: none; /* Sin borde */
+      border-radius: 10px; /* Bordes redondeados */
+      margin-bottom: 15px; /* Separación del teclado */
+    }
+
+    /* --------------------------- BOTONES GENERALES --------------------------- */
+    .botones {
+      display: grid; /* Usa una cuadrícula */
+      grid-template-columns: repeat(4, 1fr); /* 4 columnas iguales */
+      gap: 10px; /* Espacio entre botones */
+    }
+
+    button {
+      background: #2e2e3e; /* Fondo oscuro */
+      color: #fff; /* Texto blanco */
+      border: none; /* Sin borde */
+      border-radius: 10px; /* Bordes redondeados */
+      font-size: 20px; /* Tamaño de texto */
+      padding: 15px; /* Espaciado interno */
+      cursor: pointer; /* Cambia el cursor a "mano" */
+      transition: 0.2s; /* Transición suave */
+    }
+
+    button:hover {
+      background: #00b894; /* Color verde brillante al pasar el mouse */
+    }
+
+    /* --------------------------- BOTONES ESPECIALES --------------------------- */
+    .operador {
+      background: #0984e3; /* Azul para operadores */
+    }
+
+    .igual {
+      background: #d63031; /* Rojo para el botón igual */
+      grid-column: span 2; /* Ocupa dos columnas */
+    }
+
+    .limpiar {
+      background: #6c5ce7; /* Morado para limpiar */
+    }
+
+    /* --------------------------- BOTÓN VOLVER AL MENÚ --------------------------- */
+    .volver {
+      background: #ffa502; /* Naranja llamativo */
+      color: #fff;
+      font-weight: bold;
+      margin-top: 15px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .volver:hover {
+      background: #e17055; /* Cambio de color al pasar el mouse */
+    }
+
+    /* --------------------------- RESPONSIVIDAD --------------------------- */
+    @media (max-width: 480px) {
+      #pantalla {
+        font-size: 22px; /* Reduce tamaño del texto */
+      }
+      button {
+        font-size: 18px;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTENEDOR PRINCIPAL DE LA CALCULADORA -->
+  <div class="calculadora">
+    <!-- PANTALLA -->
+    <input type="text" id="pantalla" disabled placeholder="0">
+
+    <!-- BOTONES -->
+    <div class="botones">
+      <button class="limpiar" onclick="limpiar()">C</button>
+      <button onclick="borrar()">⌫</button>
+      <button class="operador" onclick="insertar('/')">÷</button>
+      <button class="operador" onclick="insertar('*')">×</button>
+
+      <button onclick="insertar('7')">7</button>
+      <button onclick="insertar('8')">8</button>
+      <button onclick="insertar('9')">9</button>
+      <button class="operador" onclick="insertar('-')">−</button>
+
+      <button onclick="insertar('4')">4</button>
+      <button onclick="insertar('5')">5</button>
+      <button onclick="insertar('6')">6</button>
+      <button class="operador" onclick="insertar('+')">+</button>
+
+      <button onclick="insertar('1')">1</button>
+      <button onclick="insertar('2')">2</button>
+      <button onclick="insertar('3')">3</button>
+      <button class="igual" onclick="calcular()">=</button>
+
+      <button onclick="insertar('0')">0</button>
+      <button onclick="insertar('.')">.</button>
+    </div>
+
+    <!-- BOTÓN DE VOLVER AL MENÚ -->
+    <button class="volver" onclick="volverMenu()">⟵ Volver al Menú</button>
+  </div>
+
+  <!-- --------------------------- JAVASCRIPT --------------------------- -->
+  <script>
+    // Inserta un número u operador en la pantalla
+    function insertar(valor) {
+      document.getElementById('pantalla').value += valor;
+    }
+
+    // Limpia toda la pantalla
+    function limpiar() {
+      document.getElementById('pantalla').value = '';
+    }
+
+    // Borra el último carácter
+    function borrar() {
+      let pantalla = document.getElementById('pantalla').value;
+      document.getElementById('pantalla').value = pantalla.slice(0, -1);
+    }
+
+    // Realiza el cálculo del contenido en pantalla
+    function calcular() {
+      try {
+        let resultado = eval(document.getElementById('pantalla').value);
+        document.getElementById('pantalla').value = resultado;
+      } catch (e) {
+        document.getElementById('pantalla').value = 'Error';
+      }
+    }
+
+    // Redirige al menú principal (puedes modificar la URL)
+    function volverMenu() {
+      window.location.href = "index01.html"; // Cambia "menu.html" por tu archivo real del menú
+    }
+  </script>
+
+</body>
+</html>

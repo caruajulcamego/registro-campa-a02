@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sopa de Letras - Juego con niveles, temporizador, puntaje y guardado</title>
+
+  <!-- Fuente: Poppins (Google) - opcional, si no hay internet usa fallback -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- ============================
+       ESTILOS (CSS)
+       Comentarios explicativos antes de cada bloque -> qué hace y por qué
+       ============================ -->
+  <style>
+    /* ===========================
+       Reset / base
+       - box-sizing hace que padding no aumente ancho/alto de elementos
+       - body define la fuente, color de fondo y centrado general
+       =========================== */
+    *, *::before, *::after { box-sizing: border-box; } /* caja incluyente */
+    html, body { height: 100%; }                       /* asegurar altura completa */
+    body {
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;                                       /* quitar margin por defecto */
+      background: linear-gradient(180deg,#8ad7ff 0%, #bdeba6 100%); /* fondo degradado suave */
+      color: blueviolet;                                  /* color de texto principal */
+      -webkit-font-smoothing:antialiased;              /* suavizado de fuentes */
+      -moz-osx-font-smoothing:grayscale;
+      display: flex;                                   /* centrado vertical/horizontal */
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ===========================
+       Contenedor principal
+       - limita ancho para desktop
+       - paddings y sombra para "tarjeta" visual
+       =========================== */
+    .app {
+      width: 100%;
+      max-width: 980px;        /* ancho máximo en escritorio */
+      background: rgba(255,255,255,0.98); /* fondo blanco casi puro */
+      border-radius: 14px;     /* esquinas redondeadas */
+      padding: 18px;           /* espacio interior cómodo */
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12); /* sombra suave */
+      margin-bottom: 40px;
+    }
+
+    /* ===========================
+       Cabecera: titulo y controles (nivel, volver al menú)
+       - display flex para ordenar en fila
+       =========================== */
+    .header {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between; /* separa título de controles */
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size:20px;
+      font-weight:700;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    /* Botones principales (volver al menu, reiniciar progreso) */
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 8px 12px;
+      background: linear-gradient(90deg,#5cc97a,#2fb56a); /* verde degradado */
+      color:white;
+      border-radius:10px;
+      border:none;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow: 0 6px 16px rgba(47,181,106,0.18);
+      text-decoration:none;
+    }
+    .btn.secondary {
+      background: linear-gradient(90deg,#ffb675,#ff8a4b); /* naranja degradado */
+      box-shadow: 0 6px 16px rgba(255,138,75,0.18);
+      color:white;
+    }
+    .btn.ghost {
+      background: crimson;
+      color: white;
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: none;
+      font-size: 12px;
+       
+    }
+
+    /* ===========================
+       Layout: dos columnas (panel izquierdo: controles + sopa; panel derecho: info)
+       - en pantallas pequeñas (<=800px) pasa a una columna
+       =========================== */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; } /* una columna en móvil */
+    }
+
+    /* ===========================
+       PANEL PRINCIPAL (sopa y controles)
+       - fondo suave, padding y border-radius
+       =========================== */
+    .panel-main {
+      padding: 12px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.95));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+
+    /* bloque de selecciones (nivel, tamaño, iniciar) */
+    .controls {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .controls select, .controls input[type="number"] {
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid rgba(0,0,0,0.08);
+      font-size:14px;
+      background:white;
+    }
+    .controls .start {
+      padding:8px 12px;
+      border-radius:8px;
+      background: linear-gradient(90deg,#6ea8ff,#3d8bff);
+      color:white;
+      border:none;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow: 0 6px 14px rgba(61,139,255,0.18);
+    }
+
+    /* temporizador y puntaje: barra (visually prominent) */
+    .statusbar {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 12px;
+    }
+    .timer, .score {
+      padding:10px 12px;
+      border-radius:10px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.02));
+      font-weight:600;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .timer .value { color: #e53935; }    /* rojo para el tiempo */
+    .score .value { color: #2e7d32; }    /* verde para puntaje */
+
+    /* ===========================
+       TABLA/SOPA: cuadrícula visual
+       - grid CSS con tamaño de celdas responsivo
+       - cada celda es un botón estético
+       =========================== */
+    .sopa {
+      display:grid;
+      gap:6px;
+      justify-content:center;
+      margin-top: 6px;
+    }
+
+    /* celdas: estilo base (letra centrada, borde) */
+    .celda {
+      width: 42px;                      /* ancho por defecto en desktop */
+      height: 42px;                     /* alto igual (cuadrada) */
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      font-size:18px;
+      user-select:none;                 /* evita selección de texto accidental */
+      cursor:pointer;
+      border-radius:8px;
+      background: linear-gradient(180deg, #ffffff, #f3f3f3);
+      border: 1px solid rgba(0,0,0,0.06);
+      transition: transform .12s, background .15s, box-shadow .12s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+    }
+    .celda:active { transform: scale(.98); } /* feedback táctil */
+
+    /* tamaño de celdas menor en pantallas pequeñas */
+    @media (max-width:860px) {
+      .celda { width: 36px; height:36px; font-size:16px; }
+    }
+    @media (max-width:420px) {
+      .celda { width: 30px; height:30px; font-size:14px; }
+    }
+
+    /* estado cuando se selecciona la letra (arrastrando o click) */
+    .celda.sel { background: linear-gradient(90deg,#ffc466,#ffd9a8); color:#1b1b1b; box-shadow: 0 6px 18px rgba(255,153,51,0.18); }
+
+    /* cuando la palabra queda encontrada: resaltar en verde con animación */
+    .celda.found {
+      background: linear-gradient(90deg,#b9f6ca,#69f0ae);
+      transform: translateY(-4px);
+      color:#0b370e;
+      box-shadow: 0 10px 24px rgba(70,200,120,0.18);
+    }
+
+    /* ===========================
+       PANEL DERECHO: lista de palabras, progreso y confetti canvas
+       - buena legibilidad y scroll si hay muchas palabras
+       =========================== */
+    .panel-side {
+      padding: 12px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff, #fafafa);
+      height: 100%;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .word-list {
+      display:flex;
+      gap:8px;
+      flex-direction:column;
+      overflow:auto;
+      padding:6px;
+      border-radius:8px;
+      max-height: 360px;
+    }
+    .word-item {
+      padding:8px 10px;
+      border-radius:8px;
+      background: linear-gradient(90deg,#fff,#fafafa);
+      border:1px solid rgba(0,0,0,0.03);
+      font-weight:600;
+    }
+    .word-item.found { text-decoration:line-through; opacity:0.6; background: linear-gradient(90deg,#e8f5e9,#f1fff4); color:#2e7d32; }
+
+    /* info pequeña */
+    .small { font-size:13px; opacity:0.8; }
+
+    /* contenedor de confetti (canvas) */
+    #confettiCanvas { position: absolute; pointer-events:none; top:0; left:0; right:0; bottom:0; z-index:9999; display:none; }
+
+    /* ===========================
+       Mensajes (modal simple)
+       =========================== */
+    .modal {
+      position: fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: rgba(0,0,0,0.45);
+      padding: 18px;
+      z-index:2000;
+      visibility:hidden;             /* por defecto oculto */
+      opacity:0;
+      transition: opacity .2s;
+    }
+    .modal.show { visibility:visible; opacity:1; }
+    .modal .card {
+      background:white;
+      padding:18px;
+      border-radius:10px;
+      width:100%;
+      max-width:420px;
+      text-align:center;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.18);
+    }
+
+    /* pie: botones ayuda / reiniciar todo */
+    .footer {
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- contenedor principal -->
+  <div class="app" role="application" aria-label="Sopa de letras interactiva">
+    <!-- canvas para confetti (se muestra cuando ganas) -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- header con titulo y controles globales -->
+    <div class="header">
+      <div class="title">
+        🧩 Sopa de Letras - Niveles, Temporizador y Puntaje
+      </div>
+
+      <!-- Botón volver al menú (link) - personaliza href a tu menú -->
+      <a class="btn ghost" href="index01.html" title="Volver al menú">
+        ⬅ Volver al menú
+      </a>
+    </div>
+
+    <!-- layout principal: panel principal (izq), panel lateral (der) -->
+    <div class="layout">
+      <!-- PANEL IZQUIERDO -->
+      <div class="panel-main" aria-live="polite">
+        <!-- Controls: nivel, tamaño, tiempo, botones -->
+        <div class="controls" role="region" aria-label="Controles del juego">
+          <label>
+            Nivel:
+            <select id="selectNivel" title="Selecciona nivel">
+              <option value="easy">Fácil</option>
+              <option value="medium" selected>Medio</option>
+              <option value="hard">Difícil</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </label>
+
+          <label id="labelTam">
+            Tamaño:
+            <input id="inputTam" type="number" min="8" max="20" value="12" title="Tamaño de la cuadrícula (N x N)">
+          </label>
+
+          <label>
+            Tiempo (seg):
+            <input id="inputTime" type="number" min="10" max="600" value="120" title="Segundos para el temporizador">
+          </label>
+
+          <button class="start" id="btnGenerar">Generar tablero</button>
+        </div>
+
+        <!-- statusbar: timer y puntaje -->
+        <div class="statusbar">
+          <div class="timer" aria-live="polite">⏱️ Tiempo: <span class="value" id="timeValue">00:00</span></div>
+          <div class="score">🏆 Puntaje: <span class="value" id="scoreValue">0</span></div>
+        </div>
+
+        <!-- zona donde va la sopa (grid) -->
+        <div id="sopaContainer" style="position:relative;">
+          <!-- la cuadrícula se inyecta aquí -->
+          <div id="sopa" class="sopa" role="grid" aria-label="Cuadrícula de letras"></div>
+        </div>
+
+        <!-- pie con ayudas y botones -->
+        <div class="footer">
+          <div class="small">Consejo: selecciona las letras arrastrando o tocando la primera y última letra.</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn secondary" id="btnReiniciarProgreso">Reiniciar progreso</button>
+            <button class="btn ghost" id="btnMostrarAyuda">Ayuda</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL DERECHO: lista de palabras y progreso -->
+      <aside class="panel-side" aria-label="Panel de progreso y lista de palabras">
+        <div>
+          <div class="small">Nivel actual: <strong id="nivelText">Medio</strong></div>
+          <div class="small">Máximo guardado: <strong id="maxScore">0</strong></div>
+        </div>
+
+        <h4 style="margin:0;">Palabras a encontrar</h4>
+        <div id="palabras" class="word-list" aria-live="polite"></div>
+
+        <div style="margin-top:6px;">
+          <div class="small">Progreso: <span id="foundCount">0</span>/<span id="totalWords">0</span></div>
+          <div style="height:8px; background: #f0f0f0; border-radius:6px; margin-top:6px;">
+            <div id="progressBar" style="height:100%; width:0%; background: linear-gradient(90deg,#6ea8ff,#3d8bff); border-radius:6px;"></div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL DE AYUDA / VICTORIA -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card">
+      <h3 id="modalTitle">Ayuda</h3>
+      <p id="modalText" style="margin-bottom:12px;">Explicación</p>
+      <button class="btn" id="modalBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ============================
+       JAVASCRIPT: lógica del juego
+       - Explicaciones por bloques en comentarios
+       ============================ -->
+  <script>
+    /* ----------------------
+       UTILIDADES y estado global
+       ---------------------- */
+
+    // referencias DOM
+    const sopaEl = document.getElementById('sopa');
+    const sopaContainer = document.getElementById('sopaContainer');
+    const selectNivel = document.getElementById('selectNivel');
+    const inputTam = document.getElementById('inputTam');
+    const inputTime = document.getElementById('inputTime');
+    const btnGenerar = document.getElementById('btnGenerar');
+    const btnReiniciarProgreso = document.getElementById('btnReiniciarProgreso');
+    const btnMostrarAyuda = document.getElementById('btnMostrarAyuda');
+    const timeValue = document.getElementById('timeValue');
+    const scoreValue = document.getElementById('scoreValue');
+    const palabrasEl = document.getElementById('palabras');
+    const nivelText = document.getElementById('nivelText');
+    const maxScoreEl = document.getElementById('maxScore');
+    const foundCountEl = document.getElementById('foundCount');
+    const totalWordsEl = document.getElementById('totalWords');
+    const progressBar = document.getElementById('progressBar');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const modalBtn = document.getElementById('modalBtn');
+    const confettiCanvas = document.getElementById('confettiCanvas');
+
+    // estado del juego
+    let grid = [];                // matriz NxN con letras
+    let N = 12;                   // tamaño por defecto
+    let words = [];               // lista de palabras actuales (strings)
+    let placed = [];              // detalles de palabras colocadas [{word, path:[{r,c}], found:false}]
+    let selection = [];           // celdas actualmente seleccionadas [{r,c,el}]
+    let isMouseDown = false;      // flag para arrastrar (desktop)
+    let timer = null;             // intervalo del temporizador
+    let remainingSeconds = 120;   // segundos restantes
+    let score = 0;                // puntaje actual
+    let maxScore = 0;             // máximo guardado en localStorage
+    let foundCount = 0;           // palabras encontradas
+    let totalWords = 0;           // total de palabras en tablero
+
+    // localStorage keys
+    const LS_PREFIX = 'sopaletras_v1_'; // prefix versionable
+    const LS_KEY_STATE = LS_PREFIX + 'state'; // guarda progreso
+
+    // sonidos: generador WebAudio (no necesita archivos externos)
+    const audioCtx = window.AudioContext ? new AudioContext() : null;
+    function beep(freq = 440, duration = 0.08, type='sine', gainValue=0.08){
+      // crea un sonido corto para feedback
+      if(!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = gainValue;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      setTimeout(()=>{ o.stop(); o.disconnect(); g.disconnect(); }, duration*1000);
+    }
+
+    // helpers
+    const randInt = (a,b)=> Math.floor(Math.random()*(b-a+1))+a;
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑ'; // incluye Ñ
+    function randomLetter(){ return letters[randInt(0, letters.length-1)]; }
+
+    /* ----------------------
+       PALABRAS POR NIVEL
+       - puedes modificar estas listas para añadir más palabras por nivel
+       ---------------------- */
+    const WORD_BANK = {
+      easy: ['COCO','CLARA','SAYLIN','HELADO','CHOTA','CHONGOYAPE','CAJA','MAR'],
+      medium: ['BAÑADOR','PISCINA','SOMBRILLA','CASTILLO','REFRESCO','LIMONADA','PLAYA','DIVERSIÓN'],
+      hard: ['DESCANSO','MADRUGADA','ATARDECER','CHIRRIANTE','RECREACIÓN','BARRANCO','CELEBRACIÓN','TRAVESÍA','TACABAMBA','CUTERVO','BAGUA','ANELIDA','LAURA','GAEL','CHATO','AYAQUE','CRUZ CONGA','COLOMBIA','BRASIL','CARACAS','LIMA','ESTADOS UNIDOS']
+    };
+
+    /* ================================
+       GESTIÓN DE GUARDADO (localStorage)
+       - Guardamos: maxScore y última configuración (para persistir)
+       ================================ */
+    function loadState(){
+      try {
+        const raw = localStorage.getItem(LS_KEY_STATE);
+        if(!raw) return;
+        const s = JSON.parse(raw);
+        if(s?.maxScore) maxScore = s.maxScore;
+        // no restauramos tablero completo por simplicidad, solo puntaje max
+      } catch(e){ console.warn(e); }
+      maxScoreEl.textContent = maxScore;
+    }
+    function saveState(){
+      try {
+        const s = { maxScore };
+        localStorage.setItem(LS_KEY_STATE, JSON.stringify(s));
+      } catch(e){ console.warn(e); }
+    }
+
+    /* ----------------------
+       GENERADOR DE TABLERO
+       - algoritmo básico: coloca palabras en direcciones posibles aleatorias
+       - si no cabe en x intentos, intenta otra vez con diferente posición
+       ---------------------- */
+    function generateBoard(desiredWords, size){
+      // inicializa matriz vacía
+      grid = Array.from({length:size}, ()=> Array.from({length:size}, ()=> '') );
+      placed = [];
+
+      // direcciones permitidas (dx,dy) - 8 direcciones
+      const directions = [
+        {dr:0, dc:1}, {dr:0, dc:-1}, {dr:1, dc:0}, {dr:-1, dc:0},
+        {dr:1, dc:1}, {dr:1, dc:-1}, {dr:-1, dc:1}, {dr:-1, dc:-1}
+      ];
+
+      // intenta colocar cada palabra
+      for (const wRaw of desiredWords){
+        const w = wRaw.replace(/\s+/g,'').toUpperCase();
+        let placedOk = false;
+        let attempts = 0;
+        while(!placedOk && attempts < 300){
+          attempts++;
+          // elegir posicion y direccion aleatoria
+          const dir = directions[randInt(0,directions.length-1)];
+          const len = w.length;
+          const r0 = randInt(0, size-1);
+          const c0 = randInt(0, size-1);
+          // calcula zona final
+          const rEnd = r0 + dir.dr*(len-1);
+          const cEnd = c0 + dir.dc*(len-1);
+          if(rEnd < 0 || rEnd >= size || cEnd < 0 || cEnd >= size) continue;
+
+          // verifica si se puede colocar (sin conflicto, o compartiendo misma letra)
+          let ok = true;
+          const path = [];
+          for(let k=0;k<len;k++){
+            const rr = r0 + dir.dr*k;
+            const cc = c0 + dir.dc*k;
+            const existing = grid[rr][cc];
+            if(existing !== '' && existing !== w[k]) { ok = false; break; }
+            path.push({r:rr,c:cc});
+          }
+          if(!ok) continue;
+
+          // colocar letras
+          for(let k=0;k<len;k++){
+            const rr = r0 + dir.dr*k;
+            const cc = c0 + dir.dc*k;
+            grid[rr][cc] = w[k];
+          }
+          placed.push({word:w, path, found:false});
+          placedOk = true;
+        } // end attempts
+        // si no se pudo colocar una palabra, la omitimos (raro si grid grande)
+      } // end for words
+
+      // rellenar celdas vacías con letras aleatorias
+      for(let r=0;r<size;r++){
+        for(let c=0;c<size;c++){
+          if(!grid[r][c]) grid[r][c] = randomLetter();
+        }
+      }
+
+      return {grid, placed};
+    }
+
+    /* ----------------------
+       RENDER: dibuja la cuadrícula en DOM
+       - usa CSS grid; cada celda crea un botón con dataset r/c
+       - añade listeners para manejo táctil/ratón (arrastrar)
+       ---------------------- */
+    function renderGrid(){
+      sopaEl.innerHTML = ''; // limpiar
+      // definimos columnas de grid dinámicamente (estético)
+      sopaEl.style.gridTemplateColumns = `repeat(${N}, auto)`;
+      for(let r=0;r<N;r++){
+        for(let c=0;c<N;c++){
+          const ch = grid[r][c];
+          const btn = document.createElement('div');
+          btn.className = 'celda';
+          btn.setAttribute('role','button');
+          btn.setAttribute('aria-label', `Letra ${ch} - fila ${r+1} columna ${c+1}`);
+          btn.dataset.r = r; btn.dataset.c = c;
+          btn.textContent = ch;
+          // listeners tactiles/mouse
+          btn.addEventListener('pointerdown', onPointerDown);
+          btn.addEventListener('pointerenter', onPointerEnter);
+          // pointerup global se escucha en documento
+          sopaEl.appendChild(btn);
+        }
+      }
+      // actualiza acceso al total de palabras
+      totalWords = placed.length;
+      totalWordsEl.textContent = totalWords;
+      updateProgress();
+    }
+
+    /* ----------------------
+       SELECCIÓN: manejo táctil/mouse
+       - onPointerDown: inicia selección
+       - onPointerEnter: si boton presionado, añade celda a selección (drag)
+       - onPointerUp (global): finaliza; verifica si la selección coincide con alguna palabra
+       ---------------------- */
+    function onPointerDown(e){
+      // habilitar audioContext si no iniciado (por política de navegadores)
+      if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); }
+
+      isMouseDown = true;
+      selection = [];
+      clearSelectionVisual();
+      const el = e.currentTarget;
+      addCellToSelection(el);
+      // prevenir comportamiento de arrastre nativo
+      e.preventDefault();
+    }
+    function onPointerEnter(e){
+      if(!isMouseDown) return;
+      addCellToSelection(e.currentTarget);
+    }
+    // finaliza selección
+    document.addEventListener('pointerup', (e)=>{
+      if(!isMouseDown) return;
+      isMouseDown = false;
+      if(selection.length > 0) finalizeSelection();
+    });
+
+    // añade celda a selección (evita duplicados)
+    function addCellToSelection(el){
+      const r = Number(el.dataset.r), c = Number(el.dataset.c);
+      // si ya existe no hacemos nada
+      if(selection.some(s => s.r===r && s.c===c)) return;
+      // resaltar visualmente
+      el.classList.add('sel');
+      selection.push({r,c,el});
+      // pequeño sonido al seleccionar letra
+      beep(780, 0.03, 'sine', 0.02);
+    }
+
+    // limpiar visual de selección (quitar clases sel)
+    function clearSelectionVisual(){
+      document.querySelectorAll('.celda.sel').forEach(x=>x.classList.remove('sel'));
+      selection = [];
+    }
+
+    /* ----------------------
+       Comprobar si selection forma palabra válida
+       - intentamos formar el string en ambas direcciones (frente y reversa)
+       - si coincide con alguna placed.word y path exacto => marcar found
+       ---------------------- */
+    function finalizeSelection(){
+      if(selection.length === 0) return;
+      // construir palabra en orden de selección
+      const wordSel = selection.map(s=> grid[s.r][s.c]).join('');
+      const wordSelRev = selection.map(s=> grid[s.r][s.c]).reverse().join('');
+      // buscar coincidencia en placed (no encontrada aún)
+      let matched = null;
+      for(const p of placed){
+        if(p.found) continue;
+        if(p.word === wordSel || p.word === wordSelRev){
+          // verificar que los path coords coincidan (en orden o inverso)
+          const pcoords = p.path.map(x=>`${x.r},${x.c}`);
+          const scoords = selection.map(x=>`${x.r},${x.c}`);
+          const scoordsRev = [...scoords].reverse();
+          if(JSON.stringify(pcoords) === JSON.stringify(scoords) || JSON.stringify(pcoords) === JSON.stringify(scoordsRev)){
+            matched = p;
+            break;
+          }
+        }
+      }
+
+      if(matched){
+        // marca como encontrada
+        matched.found = true;
+        // visual: aplicar clase .found a todas las celdas del path
+        matched.path.forEach(pt => {
+          const el = document.querySelector(`.celda[data-r="${pt.r}"][data-c="${pt.c}"]`);
+          if(el) el.classList.add('found');
+        });
+        // aumentar puntaje: base por longitud + bonus por tiempo restante
+        const base = Math.max(10, matched.word.length * 10);
+        const bonus = Math.floor(Math.max(0, remainingSeconds) * 0.5); // 0.5 pts por segundo restante
+        score += base + bonus;
+        scoreValue.textContent = score;
+        // marca en lista de palabras encontrada
+        markWordFound(matched.word);
+        // sonido agradable
+        beep(1200, 0.08, 'triangle', 0.06);
+        // si todas encontradas -> victoria
+        foundCount++;
+        foundCountEl.textContent = foundCount;
+        updateProgress();
+        checkVictory();
+      } else {
+        // selección incorrecta -> pequeño sonido de error
+        beep(220, 0.07, 'sine', 0.06);
+      }
+
+      // limpiar selección visual y array
+      selection.forEach(s => s.el.classList.remove('sel'));
+      selection = [];
+    }
+
+    // marca palabra encontrada en panel lateral
+    function markWordFound(w){
+      const items = [...document.querySelectorAll('.word-item')];
+      for(const it of items){
+        if(it.dataset.word === w){
+          it.classList.add('found');
+        }
+      }
+    }
+
+    /* ----------------------
+       Render lista de palabras
+       ---------------------- */
+    function renderWordList(){
+      palabrasEl.innerHTML = '';
+      for(const p of placed){
+        const div = document.createElement('div');
+        div.className = 'word-item';
+        div.dataset.word = p.word;
+        div.textContent = p.word;
+        if(p.found) div.classList.add('found');
+        palabrasEl.appendChild(div);
+      }
+      totalWordsEl.textContent = placed.length;
+      foundCountEl.textContent = placed.filter(x=>x.found).length;
+      updateProgress();
+    }
+
+    /* ----------------------
+       Temporizador
+       - inicia interval cada 1s y actualiza remainingSeconds
+       - cuando llega a 0 -> fin del juego (pierdes)
+       ---------------------- */
+    function startTimer(seconds){
+      remainingSeconds = seconds;
+      updateTimerDisplay();
+      if(timer) clearInterval(timer);
+      timer = setInterval(()=> {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if(remainingSeconds <= 0){
+          clearInterval(timer);
+          // fin del juego (perdiste)
+          beep(120, 0.15, 'sine', 0.08);
+          showModal('Tiempo agotado', `Se acabó el tiempo. Puntaje: ${score}`, ()=>{ closeModal(); });
+        }
+      }, 1000);
+    }
+    function updateTimerDisplay(){
+      const mm = String(Math.floor(remainingSeconds/60)).padStart(2,'0');
+      const ss = String(remainingSeconds%60).padStart(2,'0');
+      timeValue.textContent = `${mm}:${ss}`;
+      // si queda poco tiempo, cambiar color (visual)
+      const timerDiv = document.querySelector('.timer .value');
+      if(remainingSeconds <= 10){
+        // destello sonoro opcional
+        //timerDiv.style.color = '#d32f2f';
+      }
+    }
+
+    /* ----------------------
+       PROGRESO grafico y guardado de max score
+       ---------------------- */
+    function updateProgress(){
+      const f = placed.filter(x=>x.found).length;
+      const t = placed.length || 1;
+      const pct = Math.round((f/t)*100);
+      progressBar.style.width = pct + '%';
+      foundCountEl.textContent = f;
+      totalWordsEl.textContent = t;
+    }
+
+    function checkVictory(){
+      const allFound = placed.every(x => x.found);
+      if(allFound){
+        // victoria: parar timer, guardar puntaje, confetti, modal
+        if(timer) clearInterval(timer);
+        // premio extra por rapidez
+        score += Math.floor(remainingSeconds * 1); // 1 punto por segundo restante
+        scoreValue.textContent = score;
+        // actualizar maxScore si es mayor
+        if(score > maxScore) { maxScore = score; saveState(); maxScoreEl.textContent = maxScore; }
+        // animación confetti
+        runConfetti();
+        showModal('¡FELICIDADES!', `Encontraste todas las palabras. Puntaje final: ${score}`, ()=>{ closeModal(); });
+      }
+    }
+
+    /* ----------------------
+       EVENTS: Generar tablero cuando usuario hace click
+       - toma nivel, tamaño, cantidad de palabras según nivel
+       ---------------------- */
+    btnGenerar.addEventListener('click', ()=>{
+      // determinamos N según input; limitamos entre 8 y 20
+      let size = parseInt(inputTam.value) || 12;
+      if(size < 8) size = 8; if(size > 20) size = 20;
+      N = size;
+
+      // nivel
+      const level = selectNivel.value;
+      nivelText.textContent = (selectNivel.options[selectNivel.selectedIndex].text || level);
+
+      // elegimos palabras:
+      let chosen = [];
+      if(level === 'custom'){
+        // para personalizado: combinamos banks y recortamos
+        chosen = [...WORD_BANK.easy, ...WORD_BANK.medium].slice(0, Math.min(10, Math.floor(size/1.2)));
+      } else {
+        const bank = WORD_BANK[level] || WORD_BANK.medium;
+        // elegimos aleatoriamente hasta aprox size/1.2 palabras
+        const targetCount = Math.min(bank.length, Math.max(4, Math.floor(N/1.3)));
+        // shuffle bank and take targetCount
+        const shuffled = bank.slice().sort(()=>Math.random()-0.5);
+        chosen = shuffled.slice(0, targetCount);
+      }
+
+      // ajustar cantidad por tamaño de grid
+      const maxPossible = Math.max(3, Math.floor(N*N / 20));
+      if(chosen.length > maxPossible) chosen = chosen.slice(0, maxPossible);
+
+      // generar tablero
+      const {grid: newGrid, placed: newPlaced} = generateBoard(chosen, N);
+      grid = newGrid; placed = newPlaced;
+      // reset score/time/selection/progress
+      score = 0; scoreValue.textContent = score;
+      foundCount = 0;
+      foundCountEl.textContent = foundCount;
+      renderGrid();
+      renderWordList();
+      // iniciar timer con valor ingresado
+      let t = parseInt(inputTime.value) || 120;
+      startTimer(t);
+      // ensure conf canvas hidden
+      confettiCanvas.style.display = 'none';
+    });
+
+    /* ----------------------
+       BOTONES: ayuda y reiniciar progreso
+       ---------------------- */
+    btnMostrarAyuda.addEventListener('click', ()=>{
+      showModal('Cómo jugar', 'Selecciona la primera letra y arrastra hasta la última letra de la palabra. <br>Si la palabra existe, se marcará como encontrada y sumarás puntos. También hay bonus por el tiempo restante.', ()=>closeModal());
+    });
+    btnReiniciarProgreso.addEventListener('click', ()=>{
+      if(confirm('¿Deseas reiniciar el progreso (puntaje máximo)?')){
+        maxScore = 0;
+        saveState();
+        maxScoreEl.textContent = 0;
+      }
+    });
+
+    /* ----------------------
+       MODAL helpers
+       ---------------------- */
+    function showModal(title, text, cbClose){
+      modalTitle.textContent = title;
+      modalText.innerHTML = text;
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden','false');
+      modalBtn.onclick = ()=>{ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); if(cbClose) cbClose(); };
+    }
+    function closeModal(){ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); }
+
+    /* ----------------------
+       CONFETTI simple (canvas)
+       - implementación ligera: partículas coloridas que caen
+       ---------------------- */
+    function runConfetti(){
+      const canvas = confettiCanvas;
+      canvas.style.display = 'block';
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const particles = [];
+      const colors = ['#ff7b7b','#ffd166','#b9f6ca','#a5d8ff','#c792ea','#ff9f80'];
+      for(let i=0;i<160;i++){
+        particles.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*canvas.height - canvas.height,
+          r: Math.random()*7+4,
+          vx: (Math.random()-0.5)*2,
+          vy: Math.random()*3+2,
+          color: colors[Math.floor(Math.random()*colors.length)],
+          rot: Math.random()*360,
+        });
+      }
+      let t0 = performance.now();
+      function frame(t){
+        const dt = (t - t0)/1000; t0 = t;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        for(const p of particles){
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6*dt;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*0.6);
+          ctx.restore();
+        }
+        // stop when many particles out of bounds (simple)
+        if(particles.every(p => p.y > canvas.height+50)) {
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          canvas.style.display = 'none';
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      // beep festivo
+      beep(880, 0.1, 'sine', 0.07);
+      beep(660, 0.12, 'sine', 0.07);
+      beep(1100, 0.12, 'sine', 0.07);
+    }
+
+    /* ----------------------
+       Inicializar: cargar estado, ajustar UI inicial
+       ---------------------- */
+    function init(){
+      loadState(); // lee maxScore
+      maxScoreEl.textContent = maxScore;
+      // event: si cambia nivel, ajustar tamaño por defecto y tiempo
+      selectNivel.addEventListener('change', ()=>{
+        const lvl = selectNivel.value;
+        if(lvl === 'easy'){ inputTam.value = 10; inputTime.value = 180; }
+        else if(lvl === 'medium'){ inputTam.value = 12; inputTime.value = 120; }
+        else if(lvl === 'hard'){ inputTam.value = 14; inputTime.value = 180; }
+        else if(lvl === 'custom'){ inputTam.value = 12; inputTime.value = 150; }
+        nivelText.textContent = selectNivel.options[selectNivel.selectedIndex].text;
+      });
+      // generar tablero inicial automáticamente (medio por defecto)
+      btnGenerar.click();
+      // captura tecla Escape para limpiar selección
+      window.addEventListener('keydown', (e) => {
+        if(e.key === 'Escape') clearSelectionVisual();
+      });
+      // touch: prevenir comportamiento de scroll inadvertido al arrastrar en sopa (mejor experiencia)
+      sopaEl.addEventListener('touchmove', (e) => { e.preventDefault(); }, {passive:false});
+    }
+
+    // ejecutar init al cargar DOM
+    document.addEventListener('DOMContentLoaded', init);
+
+    // guardar estado cuando usuario cierra pestaña (puntaje máximo ya guardado en tiempo real)
+    window.addEventListener('beforeunload', () => {
+      saveState();
+    });
+
+    // evento global para click fuera del modal para cerrarlo
+    modal.addEventListener('click', (e)=>{ if(e.target === modal){ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); } });
+
+  </script>
+</body>
+</html>

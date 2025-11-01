@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Búsqueda General de Registros</title>
+
+<!-- Fuente y SweetAlert -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+  /* === ESTILOS GENERALES === */
+body { 
+  font-family: "Poppins", sans-serif;   /* Fuente del texto */
+  background: #6db3f2;                  /* Color de fondo del cuerpo */
+  margin: 0;                            /* Quita margen por defecto */
+  padding: 0;                           /* Quita espacio interno por defecto */
+  text-align: center;                   /* Centra el texto y elementos inline */
+}
+
+h1 {
+  background: #1e3c72;                  /* Fondo azul oscuro del título */
+  color: white;                         /* Texto blanco */
+  padding: 15px;                        /* Espacio interno superior e inferior */
+  margin: 0;                            /* Quita margen exterior */
+  font-size: 22px;                      /* Tamaño del texto del título */
+}
+
+/* === BOTÓN VOLVER === */
+.volver {
+  display: inline-block;                /* Permite aplicar ancho, alto y centrado */
+  margin: 15px auto;                    /* Espaciado exterior centrado */
+  padding: 10px 20px;                   /* Espacio interno (alto x ancho) */
+  background: #ff8c00;                  /* Fondo naranja */
+  color: white;                         /* Texto blanco */
+  border-radius: 10px;                  /* Bordes redondeados */
+  text-decoration: none;                /* Quita subrayado */
+  font-weight: 600;                     /* Letra seminegrita */
+  transition: 0.3s;                     /* Transición suave al pasar el cursor */
+}
+
+.volver:hover {
+  background: #e57c00;                  /* Cambia a naranja más oscuro al pasar el mouse */
+}
+
+/* === BUSCADOR === */
+.buscador {
+  margin: 15px auto;                    /* Centra el buscador horizontalmente */
+  max-width: 600px;                     /* Ancho máximo del contenedor */
+}
+
+.buscador input {
+  width: 80%;                           /* Ancho del campo de búsqueda */
+  padding: 10px;                        /* Espacio interno */
+  border-radius: 8px;                   /* Bordes redondeados */
+  border: 1px solid blue;               /* Borde gris claro */
+  font-size: 16px;                      /* Tamaño de la fuente */
+  color: blue;                          /* color de texto */
+  font-weight: 700;                     /* negrita */
+  background: #DCDCDC;                        /* Color de fondo */
+}
+
+/* === CONTENEDOR DE TABLA === */
+.tabla-busqueda-container {
+  max-width: 95%;                       /* Ancho máximo relativo al ancho del viewport */
+  margin: 20px auto;                    /* Centra el contenedor con espacio exterior */
+  background: #c9832b;                  /* Fondo color marrón-naranja */
+  border-radius: 15px;                  /* Bordes redondeados */
+  padding: 10px;                        /* Espacio interno */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); /* Sombra alrededor del contenedor */
+  overflow-x: auto;                     /* Habilita desplazamiento horizontal si se desborda */
+}
+
+/* === TABLA PRINCIPAL === */
+table {
+  width: 100%;                          /* Ocupa todo el ancho del contenedor */
+  border-collapse: collapse;            /* Une los bordes de las celdas */
+  background: #E0FFFF;                     /* Fondo blanco */
+  border-radius: 12px;                  /* Bordes redondeados */
+  overflow: hidden;                     /* Evita que los bordes se salgan */
+  min-width: 900px;                     /* Evita que se colapsen las columnas en móvil */
+}
+
+/* === CELDAS DE TABLA === */
+th, td {
+  padding: 10px;                        /* Espacio interno en cada celda */
+  border-bottom: 1px solid #ddd;        /* Línea divisoria entre filas */
+  text-align: center;                   /* Centra el texto dentro de las celdas */
+  font-size: 15px;                      /* Tamaño del texto */
+}
+
+/* === ENCABEZADOS === */
+th {
+  background: #2a5298;                  /* Fondo azul oscuro */
+  color: white;                         /* Texto blanco */
+}
+
+/* === FILAS AL PASAR EL MOUSE === */
+tr:hover {
+  background-color: #f1f1f1;            /* Fila se resalta con gris claro */
+}
+
+/* === BOTÓN ELIMINAR === */
+.btn-eliminar {
+  background: #d9534f;                  /* Fondo rojo */
+  color: white;                         /* Texto blanco */
+  border: none;                         /* Sin borde */
+  padding: 6px 10px;                    /* Tamaño del botón */
+  border-radius: 5px;                   /* Bordes redondeados */
+  cursor: pointer;                      /* Puntero tipo mano */
+  transition: 0.2s;                     /* Transición suave de color */
+}
+
+.btn-eliminar:hover {
+  background: #c9302c;                  /* Rojo más oscuro al pasar el mouse */
+}
+
+/* === AJUSTES PARA CELULAR (pantallas pequeñas) === */
+@media (max-width: 768px) {
+  .tabla-busqueda-container {
+    max-width: 98%;                     /* Usa casi todo el ancho disponible */
+    padding: 8px;                       /* Menor espacio interno */
+    border-radius: 12px;                /* Bordes ligeramente redondeados */
+  }
+
+  table {
+    min-width: 800px;                   /* Mantiene la tabla en formato horizontal */
+    font-size: 14px;                    /* Texto un poco más pequeño */
+  }
+
+  th, td {
+    padding: 8px;                       /* Menor espacio interno */
+  }
+}
+
+</style>
+
+</head>
+<body>
+
+<h1>🔍 Búsqueda General de Registros</h1>
+
+<!-- 🔙 Botón Regresar -->
+<div style="text-align:center;">
+  <a href="index01.html" class="volver">
+    <span class="icono">⬅</span> Regresar al Menú
+  </a>
+</div>
+
+<!-- 🔎 Buscador -->
+<div class="buscador">
+  <input type="text" id="inputBusqueda" placeholder="Buscar por día, chacra, patrón, trabajo u observación...">
+</div>
+
+<!-- 📋 Tabla -->
+<div class="tabla-busqueda-container">
+  <table id="tablaRegistros">
+    <thead>
+      <tr>
+        <th>N°</th>
+        <th>Formulario</th>
+        <th>Día</th>
+        <th>Horario</th>
+        <th>Chacra</th>
+        <th>Patrón</th>
+        <th>Trabajo</th>
+        <th>Precio</th>
+        <th>Observaciones</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+const totalFormularios = 10;
+let todosLosRegistros = [];
+
+function cargarRegistros() {
+  todosLosRegistros = [];
+  for (let i = 1; i <= totalFormularios; i++) {
+    const datos = JSON.parse(localStorage.getItem(`registros${i}`)) || [];
+    datos.forEach((r, index) => {
+      todosLosRegistros.push({
+        form: i,
+        index,
+        dia: r.dia || '',
+        horario: r.horario || '',
+        chacra: r.chacra || '',
+        patron: r.patron || '',
+        trabajo: r.trabajo || '',
+        precio: r.precio || 0,
+        observaciones: r.observaciones || ''
+      });
+    });
+  }
+}
+
+function mostrarResultados(filtrados) {
+  const tbody = document.querySelector("#tablaRegistros tbody");
+  tbody.innerHTML = "";
+
+  if (filtrados.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10">No se encontraron resultados.</td></tr>`;
+    return;
+  }
+
+  filtrados.forEach((r, i) => {
+    const fila = `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${r.form}</td>
+        <td>${r.dia}</td>
+        <td>${r.horario}</td>
+        <td>${r.chacra}</td>
+        <td>${r.patron}</td>
+        <td>${r.trabajo}</td>
+        <td>S/. ${parseFloat(r.precio || 0).toFixed(2)}</td>
+        <td>${r.observaciones}</td>
+        <td><button class="btn-eliminar" onclick="eliminarRegistro(${r.form}, ${r.index})">Eliminar</button></td>
+      </tr>`;
+    tbody.insertAdjacentHTML("beforeend", fila);
+  });
+}
+
+function eliminarRegistro(numFormulario, indice) {
+  Swal.fire({
+    title: "¿Eliminar este registro?",
+    text: `Formulario ${numFormulario}`,
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#d33",
+    cancelButtonColor: "#3085d6",
+    confirmButtonText: "Sí, eliminar",
+    cancelButtonText: "Cancelar"
+  }).then((result) => {
+    if (result.isConfirmed) {
+      let registros = JSON.parse(localStorage.getItem(`registros${numFormulario}`)) || [];
+      registros.splice(indice, 1);
+      localStorage.setItem(`registros${numFormulario}`, JSON.stringify(registros));
+      cargarRegistros();
+      mostrarResultados(todosLosRegistros);
+      Swal.fire("Eliminado", "El registro fue eliminado correctamente", "success");
+    }
+  });
+}
+
+document.getElementById("inputBusqueda").addEventListener("input", (e) => {
+  const texto = e.target.value.toLowerCase();
+  const filtrados = todosLosRegistros.filter(r =>
+    r.dia.toLowerCase().includes(texto) ||
+    r.horario.toLowerCase().includes(texto) ||
+    r.chacra.toLowerCase().includes(texto) ||
+    r.patron.toLowerCase().includes(texto) ||
+    r.trabajo.toLowerCase().includes(texto) ||
+    r.observaciones.toLowerCase().includes(texto)
+  );
+  mostrarResultados(filtrados);
+});
+
+cargarRegistros();
+mostrarResultados(todosLosRegistros);
+</script>
+
+</body>
+</html>
